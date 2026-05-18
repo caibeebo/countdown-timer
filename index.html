@@ -1,0 +1,272 @@
+<!--
+    文件：index.html
+    课程：Web 前端开发基础
+    课题：倒计时器 — HTML 文档结构分析
+
+    本文件是一个倒计时器应用的主页面，采用纯 HTML5 标准编写。
+    我们将从文档类型声明、元数据配置、语义化结构、表单交互、
+    SVG 图形编程等几个维度来剖析这份代码。
+
+    教学要点：
+      1. DOCTYPE 的作用与 HTML5 标准
+      2. <head> 中元数据的配置策略
+      3. 语义化标签与 DOM 树结构设计
+      4. data-* 自定义属性的工程实践
+      5. SVG 矢量图形的声明式绘制
+-->
+
+<!DOCTYPE html>
+<!--
+    DOCTYPE 声明必须是 HTML 文档的第一行。
+    它的作用是告知浏览器使用「标准模式」渲染页面。
+    如果省略 DOCTYPE，浏览器会进入「怪异模式」(Quirks Mode)，
+    导致不同浏览器之间的盒模型、布局算法出现不一致，
+    这是前端工程中绝对要避免的历史遗留陷阱。
+
+    HTML5 的 DOCTYPE 被刻意设计得极其简短 ——
+    因为 HTML5 不再是基于 SGML 的语言，不需要引用 DTD。
+-->
+<html lang="zh-CN">
+<!--
+    lang 属性：指定文档的主语言为简体中文。
+    这关乎无障碍访问（屏幕阅读器会据此选择正确的语音引擎）
+    和搜索引擎优化（SEO）。一个负责任的网页必须正确声明语言。
+-->
+<head>
+    <!--
+        <meta charset="UTF-8"> 必须放在 <head> 的最前面（至少在
+        前 1024 字节内），以确保浏览器在解析任何文本内容之前
+        就确定字符编码。UTF-8 是 Unicode 的一种变长编码方式，
+        可以表示几乎所有的书写系统字符，是现代 Web 的事实标准。
+    -->
+    <meta charset="UTF-8">
+
+    <!--
+        viewport 元标签是响应式设计的基石。
+        width=device-width：视口宽度 = 设备屏幕宽度（而非默认的 980px）
+        initial-scale=1.0：初始缩放比例为 1:1，防止移动端缩小时内容模糊
+        如果没有这行，移动端浏览器会以一个「虚拟桌面视口」渲染页面，
+        用户必须双指缩放才能看清内容 —— 这是 2007 年 iPhone 诞生前的 Web 习惯残留。
+    -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!--
+        <title> 标签的内容会显示在浏览器标签页上，
+        同时也是搜索引擎结果中的标题、收藏夹中的名称。
+        它是页面中最重要的元数据之一。
+    -->
+    <title>倒计时器</title>
+
+    <!--
+        <link rel="stylesheet"> 将外部 CSS 文件关联到当前文档。
+        浏览器在解析到这行时会发起一个 HTTP 请求去获取 style.css，
+        这个请求是「渲染阻塞」的 —— 在 CSS 下载和解析完成之前，
+        浏览器不会将任何内容绘制到屏幕上。
+        这是为了防止出现「无样式内容闪烁」(FOUC, Flash of Unstyled Content)。
+        正因为 CSS 请求是渲染阻塞的，所以我们把它放在 <head> 中尽早触发。
+    -->
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <!--
+        ==========================================
+        第一部分：根容器
+        ==========================================
+        <div> 是 HTML 中最通用的块级容器，本身不携带语义。
+        container 类用于限制内容最大宽度并在页面中居中，
+        这是现代 Web 布局的基础模式。
+    -->
+    <div class="container">
+
+        <!--
+            <h1> 是页面级别的标题，一个页面原则上应该只有一个 <h1>。
+            这既是 HTML5 大纲算法的要求，也是无障碍访问（ARIA 地标）的规范。
+        -->
+        <h1>倒计时器</h1>
+
+        <!--
+            ==========================================
+            第二部分：计时器环形显示区
+            ==========================================
+            这是整个应用的核心视觉组件，由三层叠加构成：
+              1. SVG 环形进度条（底层）
+              2. 数字时间显示（中层）
+              3. 状态文本标签（上层）
+
+            三层通过 CSS 绝对定位叠加在同一矩形区域内，
+            形成「环形进度 + 中央数字」的经典计时器 UI。
+        -->
+        <div class="timer-ring-wrapper">
+
+            <!--
+                ===== SVG 环形进度条 =====
+                SVG (Scalable Vector Graphics) 是 W3C 制定的矢量图形标准。
+                不同于 <canvas> 的像素栅格绘制，SVG 使用 XML 语法描述几何形状，
+                因此每个图形元素都是 DOM 树中的一个节点，可以被 CSS 样式化、被 JS 操作。
+
+                viewBox="0 0 200 200" 定义了一个 200×200 的逻辑坐标系统，
+                无论 SVG 实际渲染到屏幕上的物理尺寸是多少（由 CSS 控制），
+                内部的坐标计算都基于这个虚拟坐标系，这极大简化了图形的声明式描述。
+            -->
+            <svg class="timer-ring" viewBox="0 0 200 200">
+                <!--
+                    底层圆环：作为进度条的「轨道」背景。
+                    cx="100" cy="100"：圆心坐标，在 viewBox 的正中央
+                    r="90"：半径
+                    fill="none"：不填充内部，只显示描边
+                    描边颜色由 CSS 的 .ring-bg 类控制
+                -->
+                <circle class="ring-bg" cx="100" cy="100" r="90"/>
+
+                <!--
+                    上层圆环：表示倒计时进度的「已消耗」部分。
+                    几何参数与底层完全一致，确保两个圆环精确重叠。
+                    通过 JS 动态修改 stroke-dashoffset 属性来改变可见弧长，
+                    实现倒计时进度的可视化。
+
+                    id="progressRing" 使 JS 可以通过 getElementById 精确获取此元素。
+                    这是 DOM 编程的基本模式：HTML 定义结构，JS 通过 id/class 建立引用。
+                -->
+                <circle class="ring-progress" cx="100" cy="100" r="90" id="progressRing"/>
+            </svg>
+
+            <!--
+                时间数字显示层。
+                使用等宽字体（由 CSS 的 font-family 指定）确保数字变化时
+                不会因字符宽度差异导致文本整体左右晃动。
+                id="timeDisplay" 供 JS 动态更新倒计时读数。
+            -->
+            <div class="time-display" id="timeDisplay">00:00:00</div>
+
+            <!--
+                状态标签：显示当前计时器状态（就绪 / 运行中 / 已暂停 / 时间到）。
+                初始状态为「就绪」。
+            -->
+            <div class="status-label" id="statusLabel">就绪</div>
+        </div>
+
+        <!--
+            ==========================================
+            第三部分：预设时间按钮组
+            ==========================================
+            每个按钮通过 data-seconds 自定义属性携带其代表的时间值（秒）。
+            这是 HTML5 引入的 data-* 属性机制 —— 开发者可以在标准属性之外
+            将任意数据嵌入 DOM 节点，JS 通过 element.dataset 接口读取。
+
+            设计原则：
+              - 用户高频操作（点击预设）只需一次点击，无需三次输入
+              - 预设覆盖从 1 分钟到 1 小时的典型使用场景
+              - 按钮的文本是面向用户的（「1 分钟」），
+                而 data-seconds 是面向程序的（60），各司其职
+        -->
+        <div class="presets">
+            <button class="preset-btn" data-seconds="60">1 分钟</button>
+            <button class="preset-btn" data-seconds="180">3 分钟</button>
+            <button class="preset-btn" data-seconds="300">5 分钟</button>
+            <button class="preset-btn" data-seconds="600">10 分钟</button>
+            <button class="preset-btn" data-seconds="900">15 分钟</button>
+            <button class="preset-btn" data-seconds="1800">30 分钟</button>
+            <button class="preset-btn" data-seconds="3600">1 小时</button>
+        </div>
+
+        <!--
+            ==========================================
+            第四部分：自定义时间输入区
+            ==========================================
+            提供三个数字输入框（时/分/秒）和一个确认按钮。
+
+            <input type="number"> 的优势：
+              - 移动端会自动弹出数字键盘
+              - 浏览器可以内置校验（min/max）
+              - 支持步进箭头（可通过 CSS 隐藏）
+
+            每个输入框与 <label> 组合成 .input-group，
+            形成「输入框在上、标签在下」的纵向布局单元。
+
+            placeholder="00" 在输入框为空时显示灰色提示文字，
+            暗示用户应该输入两位数。
+        -->
+        <div class="custom-time">
+            <div class="input-group">
+                <!--
+                    min="0" max="99"：浏览器级约束，防止输入非法值
+                    同时 JS 端也有对应的校验逻辑，形成「前端校验 + 浏览器约束」的双层防护
+                -->
+                <input type="number" id="hoursInput" min="0" max="99" value="0" placeholder="00">
+                <label>时</label>
+            </div>
+            <div class="input-group">
+                <!-- max="59"：分钟和秒钟最大只能是 59，这是时间计量系统的业务规则 -->
+                <input type="number" id="minutesInput" min="0" max="59" value="0" placeholder="00">
+                <label>分</label>
+            </div>
+            <div class="input-group">
+                <input type="number" id="secondsInput" min="0" max="59" value="0" placeholder="00">
+                <label>秒</label>
+            </div>
+            <!--
+                「设置」按钮将三个输入框的值汇总并通过 JS 设置计时器。
+                它起到了「确认提交」的语义作用 —— 与实时响应的预设按钮不同，
+                自定义输入需要用户显式确认，避免输入过程中的中间状态干扰计时器。
+            -->
+            <button id="setCustomBtn" class="set-btn">设置</button>
+        </div>
+
+        <!--
+            ==========================================
+            第五部分：主控制按钮
+            ==========================================
+            三个按钮控制计时器的生命周期状态转换：
+              开始/继续：idle→running 或 paused→running
+              暂停：running→paused
+              重置：任意状态→idle
+
+            <button> 元素默认 type="submit"。
+            由于这里不在 <form> 内，submit 行为不会触发，
+            但语义上最严谨的做法是明确 type="button"。
+            此处的按钮没有设置 type，在非 form 上下文下行为等价于 type="button"。
+
+            暂停按钮初始为 disabled 状态 ——
+            在计时器未启动时「暂停」操作没有意义。
+            这种根据状态动态启用/禁用控件的模式称为「状态驱动的 UI 控制」，
+            是前端开发中减少用户误操作的重要技术。
+        -->
+        <div class="controls">
+            <button id="startBtn" class="control-btn start-btn">开始</button>
+            <button id="pauseBtn" class="control-btn pause-btn" disabled>暂停</button>
+            <button id="resetBtn" class="control-btn reset-btn">重置</button>
+        </div>
+
+        <!--
+            第六部分：快捷键提示
+            使用 &nbsp;（Non-Breaking SPace，不换行空格）防止
+            竖线分隔符与其两侧文字被断行，保持视觉紧凑。
+            这不是给机器读的，是给用户看的 —— 好的 UI 应该自文档化。
+        -->
+        <div class="shortcuts-hint">
+            空格 开始/暂停 &nbsp;|&nbsp; R 重置
+        </div>
+    </div>
+
+    <!--
+        ==========================================
+        JavaScript 引入
+        ==========================================
+        <script> 放在 <body> 的最末尾，这是一个经典的性能优化实践。
+        原因：浏览器解析 HTML 是同步的。如果 <script> 放在 <head> 中，
+        浏览器遇到它时会暂停 DOM 构建，下载并执行脚本，然后继续解析。
+        这意味着：
+          1. 脚本执行时 DOM 元素可能还不存在，querySelector 会返回 null
+          2. 用户看到白屏的时间变长
+
+        将 <script> 放在 </body> 之前可以保证：
+          1. DOM 树已完整构建，脚本可以直接访问任何元素
+          2. 页面内容（HTML + CSS）先渲染出来，用户感知的加载速度更快
+
+        现代工程中也常用 <script defer> 或 <script async> 或 ES Module 来控制加载时序，
+        但「脚本放底部」仍然是最简单、最广泛兼容的方案。
+    -->
+    <script src="script.js"></script>
+</body>
+</html>

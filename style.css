@@ -1,0 +1,336 @@
+*, *::before, *::after {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+:root {
+    --bg: #0b1215;
+    --surface: rgba(20, 30, 36, 0.65);
+    --surface-solid: #141e24;
+    --primary: #0ac8b4;
+    --primary-dim: #08a090;
+    --gold: #c9a84c;
+    --gold-dim: #a88838;
+    --danger: #ff4757;
+    --text: #e8e8f0;
+    --text-dim: #b0b8c0;
+    --radius: 12px;
+}
+
+body {
+    font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, sans-serif;
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    user-select: none;
+    /* 人像背景：图片 + 暗色渐变遮罩，确保 UI 清晰可读 */
+    background:
+        linear-gradient(135deg, rgba(8, 14, 18, 0.82) 0%, rgba(11, 18, 21, 0.72) 50%, rgba(6, 10, 14, 0.88) 100%),
+        url('ljp.jpg');
+    background-size: cover;
+    background-position: center 28%;
+    background-repeat: no-repeat;
+    background-attachment: fixed;
+}
+
+.container {
+    text-align: center;
+    padding: 40px 32px;
+    max-width: 460px;
+    width: 100%;
+    /* 毛玻璃面板：半透明背景 + 模糊，人像若隐若现于面板之后 */
+    background: rgba(14, 22, 28, 0.55);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.06);
+    border-radius: 24px;
+    box-shadow: 0 8px 40px rgba(0, 0, 0, 0.4);
+}
+
+h1 {
+    font-size: 28px;
+    font-weight: 600;
+    color: var(--gold);
+    margin-bottom: 36px;
+    letter-spacing: 2px;
+    text-shadow: 0 0 24px rgba(201, 168, 76, 0.15);
+}
+
+/* --- Timer Ring --- */
+.timer-ring-wrapper {
+    position: relative;
+    width: 280px;
+    height: 280px;
+    margin: 0 auto 32px;
+}
+
+.timer-ring {
+    width: 100%;
+    height: 100%;
+    transform: rotate(-90deg);
+}
+
+.ring-bg {
+    fill: none;
+    stroke: var(--surface-solid);
+    stroke-width: 8;
+    opacity: 0.5;
+}
+
+.ring-progress {
+    fill: none;
+    stroke: var(--primary);
+    stroke-width: 8;
+    stroke-linecap: round;
+    stroke-dasharray: 565.486;
+    stroke-dashoffset: 0;
+    transition: stroke 0.5s ease;
+}
+
+.ring-progress.finished {
+    stroke: var(--danger);
+    animation: pulse-ring 1s ease-in-out infinite;
+}
+
+.time-display {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 42px;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+    letter-spacing: 2px;
+    color: var(--text);
+}
+
+.status-label {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    transition: color 0.3s;
+}
+
+.status-label.running { color: var(--primary); }
+.status-label.paused { color: var(--gold); }
+.status-label.finished { color: var(--danger); }
+
+/* --- Presets --- */
+.presets {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 24px;
+}
+
+.preset-btn {
+    background: var(--surface);
+    border: 1px solid transparent;
+    color: var(--text-dim);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+}
+
+.preset-btn:hover {
+    color: var(--text);
+    border-color: var(--text-dim);
+}
+
+.preset-btn.active {
+    background: rgba(10, 200, 180, 0.12);
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* --- Custom Time --- */
+.custom-time {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin-bottom: 28px;
+}
+
+.input-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+
+.input-group input {
+    width: 56px;
+    height: 44px;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    font-family: 'SF Mono', 'Cascadia Code', 'Consolas', monospace;
+    background: var(--surface);
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.2s;
+    -moz-appearance: textfield;
+}
+
+.input-group input::-webkit-outer-spin-button,
+.input-group input::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.input-group input:focus {
+    border-color: var(--primary);
+}
+
+.input-group label {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.set-btn {
+    height: 44px;
+    padding: 0 18px;
+    margin-left: 4px;
+    background: var(--surface);
+    border: 1px solid var(--text-dim);
+    color: var(--text);
+    border-radius: var(--radius);
+    font-size: 14px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    align-self: flex-end;
+    margin-bottom: 18px;
+}
+
+.set-btn:hover {
+    border-color: var(--primary);
+    color: var(--primary);
+}
+
+/* --- Controls --- */
+.controls {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+.control-btn {
+    width: 88px;
+    height: 44px;
+    border: none;
+    border-radius: var(--radius);
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: inherit;
+    letter-spacing: 1px;
+}
+
+.control-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+.start-btn {
+    background: var(--primary);
+    color: var(--bg);
+}
+
+.start-btn:hover:not(:disabled) {
+    background: #0ddcc6;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 16px rgba(10, 200, 180, 0.35);
+}
+
+.pause-btn {
+    background: rgba(201, 168, 76, 0.12);
+    color: var(--gold);
+    border: 1px solid var(--gold);
+}
+
+.pause-btn:hover:not(:disabled) {
+    background: rgba(201, 168, 76, 0.25);
+}
+
+.reset-btn {
+    background: rgba(255, 71, 87, 0.1);
+    color: var(--danger);
+    border: 1px solid var(--danger);
+}
+
+.reset-btn:hover:not(:disabled) {
+    background: rgba(255, 71, 87, 0.2);
+}
+
+/* --- Shortcuts --- */
+.shortcuts-hint {
+    font-size: 12px;
+    color: var(--text-dim);
+    opacity: 0.6;
+}
+
+/* --- Animations --- */
+@keyframes pulse-ring {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+}
+
+.timer-ring-wrapper.finished .time-display {
+    animation: pulse-text 1s ease-in-out infinite;
+}
+
+@keyframes pulse-text {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+/* --- Responsive --- */
+@media (max-width: 480px) {
+    .container {
+        padding: 24px 16px;
+    }
+
+    h1 {
+        font-size: 22px;
+        margin-bottom: 24px;
+    }
+
+    .timer-ring-wrapper {
+        width: 220px;
+        height: 220px;
+        margin-bottom: 24px;
+    }
+
+    .time-display {
+        font-size: 32px;
+    }
+
+    .preset-btn {
+        padding: 6px 12px;
+        font-size: 13px;
+    }
+
+    .control-btn {
+        width: 72px;
+        height: 40px;
+        font-size: 14px;
+    }
+}
